@@ -1,46 +1,38 @@
-name: Build MojTV APK
+name: Build Hajdar Stream APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, master ]
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Preuzmi kod
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Otpakuj ZIP
-        run: |
-          unzip -o mojtv-android-launcher.zip -d extracted
-          ls -la extracted/mojtv-android-launcher
-
-      - name: Postavi Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          java-version: '17'
+          distribution: 'temurin'
 
-      - name: Prihvati Android SDK licence
+      - name: Accept Android SDK licenses
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Postavi Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: "8.7"
+          gradle-version: '8.7'
 
-      - name: Kompajliraj Debug APK
-        working-directory: extracted/mojtv-android-launcher
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build Universal Debug APK
+        run: gradle assembleDebug --no-daemon
 
-      - name: Objavi APK za preuzimanje
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MojTV-Launcher-APK
-          path: extracted/mojtv-android-launcher/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: HajdarStream-AndroidTV-APK
+          path: app/build/outputs/apk/debug/*.apk
